@@ -1,0 +1,11 @@
+version: "3.8"
+
+services:
+  qr-generator:
+    build: .
+    container_name: qr-code-generator
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+    restart: unless-stopped

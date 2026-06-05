@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Code Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      max-width: 900px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1F3964, #2E74B5);
+      padding: 28px 36px;
+      color: white;
+    }
+
+    .header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; }
+    .header p  { opacity: 0.85; margin-top: 6px; font-size: 0.95rem; }
+
+    .body { display: flex; gap: 0; }
+
+    .form-panel {
+      flex: 1;
+      padding: 32px;
+      border-right: 1px solid #f0f0f0;
+    }
+
+    .preview-panel {
+      width: 300px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    /* Type tabs */
+    .type-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .type-tab {
+      padding: 6px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #666;
+      background: white;
+      transition: all 0.2s;
+    }
+
+    .type-tab.active, .type-tab:hover {
+      border-color: #2E74B5;
+      background: #2E74B5;
+      color: white;
+    }
+
+    /* Form elements */
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"],
+    input[type="url"], textarea, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+      outline: none;
+      color: #333;
+    }
+
+    input:focus, textarea:focus, select:focus { border-color: #2E74B5; }
+
+    textarea { height: 80px; resize: vertical; }
+
+    .row { display: flex; gap: 12px; }
+    .row .field { flex: 1; }
+
+    /* Colour pickers */
+    .color-row { display: flex; gap: 16px; margin-bottom: 18px; }
+    .color-field { flex: 1; }
+    .color-field label { display: block; font-size: 0.82rem; font-weight: 600; color: #444; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .color-input-wrap { display: flex; align-items: center; gap: 8px; border: 2px solid #e8e8e8; border-radius: 10px; padding: 6px 10px; }
+    .color-input-wrap input[type="color"] { width: 32px; height: 32px; border: none; border-radius: 6px; cursor: pointer; padding: 0; background: none; }
+    .color-input-wrap span { font-size: 0.88rem; color: #555; font-family: monospace; }
+
+    /* Style & size */
+    .options-row { display: flex; gap: 12px; margin-bottom: 18px; }
+    .options-row .field { flex: 1; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; margin-top: 4px; }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: #2E74B5; color: white; }
+    .btn-primary:hover { background: #1F3964; transform: translateY(-1px); }
+
+    .btn-success { background: #1E7A1E; color: white; }
+    .btn-success:hover { background: #155715; transform: translateY(-1px); }
+
+    /* Preview */
+    .preview-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+
+    .qr-box {
+      width: 220px;
+      height: 220px;
+      border: 3px dashed #ddd;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      overflow: hidden;
+    }
+
+    .qr-box img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+    .qr-box .placeholder { text-align: center; color: #bbb; font-size: 0.85rem; }
+    .qr-box .placeholder svg { width: 64px; height: 64px; fill: #ddd; margin-bottom: 8px; }
+
+    .qr-info {
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: #aaa;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .spinner { display: none; width: 40px; height: 40px; border: 4px solid #eee; border-top-color: #2E74B5; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Dynamic fields */
+    .dynamic-fields { display: none; }
+    .dynamic-fields.active { display: block; }
+
+    @media (max-width: 680px) {
+      .body { flex-direction: column; }
+      .preview-panel { width: 100%; border-top: 1px solid #f0f0f0; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>⬛ QR Code Generator</h1>
+    <p>Generate QR codes for URLs, text, WiFi, contacts and more — free &amp; instant.</p>
+  </div>
+
+  <div class="body">
+
+    <!-- Form -->
+    <div class="form-panel">
+
+      <!-- Type tabs -->
+      <div class="type-tabs">
+        <button class="type-tab active" onclick="setType('url')">🔗 URL</button>
+        <button class="type-tab" onclick="setType('text')">📝 Text</button>
+        <button class="type-tab" onclick="setType('email')">📧 Email</button>
+        <button class="type-tab" onclick="setType('phone')">📞 Phone</button>
+        <button class="type-tab" onclick="setType('wifi')">📶 WiFi</button>
+        <button class="type-tab" onclick="setType('vcard')">👤 Contact</button>
+      </div>
+
+      <form id="qrForm">
+        <input type="hidden" name="qr_type" id="qr_type" value="url"/>
+
+        <!-- URL / Text / Email / Phone -->
+        <div id="field-content" class="dynamic-fields active field">
+          <label id="content-label">URL / Link</label>
+          <input type="text" name="content" id="content-input" placeholder="https://example.com"/>
+        </div>
+
+        <!-- Email extras -->
+        <div id="field-email" class="dynamic-fields">
+          <div class="row">
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" name="subject" placeholder="Hello!"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Body (optional)</label>
+            <textarea name="body" placeholder="Message..."></textarea>
+          </div>
+        </div>
+
+        <!-- WiFi -->
+        <div id="field-wifi" class="dynamic-fields">
+          <div class="field">
+            <label>Network Name (SSID)</label>
+            <input type="text" name="ssid" placeholder="MyWiFiNetwork"/>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Password</label>
+              <input type="password" name="password" placeholder="••••••••"/>
+            </div>
+            <div class="field">
+              <label>Security</label>
+              <select name="security">
+                <option value="WPA">WPA/WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">None</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- vCard -->
+        <div id="field-vcard" class="dynamic-fields">
+          <div class="row">
+            <div class="field">
+              <label>Full Name</label>
+              <input type="text" name="name" placeholder="John Smith"/>
+            </div>
+            <div class="field">
+              <label>Company</label>
+              <input type="text" name="company" placeholder="Acme Ltd"/>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Phone</label>
+              <input type="text" name="phone" placeholder="+1234567890"/>
+            </div>
+            <div class="field">
+              <label>Email</label>
+              <input type="email" name="email" placeholder="john@acme.com"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Website</label>
+            <input type="url" name="url" placeholder="https://acme.com"/>
+          </div>
+        </div>
+
+        <!-- Colours -->
+        <div class="color-row">
+          <div class="color-field">
+            <label>QR Colour</label>
+            <div class="color-input-wrap">
+              <input type="color" id="color_dark" name="color_dark" value="#000000" oninput="updateColorLabel('color_dark','dark_hex')"/>
+              <span id="dark_hex">#000000</span>
+            </div>
+          </div>
+          <div class="color-field">
+            <label>Background</label>
+            <div class="color-input-wrap">
+              <input type="color" id="color_bg" name="color_bg" value="#FFFFFF" oninput="updateColorLabel('color_bg','bg_hex')"/>
+              <span id="bg_hex">#FFFFFF</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Style & Size -->
+        <div class="options-row">
+          <div class="field">
+            <label>Style</label>
+            <select name="style">
+              <option value="square">Square</option>
+              <option value="rounded">Rounded</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Size</label>
+            <select name="size">
+              <option value="8">Small (800px)</option>
+              <option value="10" selected>Medium (1000px)</option>
+              <option value="14">Large (1400px)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="generateQR()">⚡ Generate</button>
+          <button type="button" class="btn btn-success" onclick="downloadQR()">⬇ Download PNG</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-panel">
+      <div class="preview-title">Preview</div>
+      <div class="qr-box" id="qr-box">
+        <div class="placeholder">
+          <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zM14 3h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5z"/></svg>
+          <div>Your QR code<br>will appear here</div>
+        </div>
+      </div>
+      <div class="spinner" id="spinner"></div>
+      <div class="qr-info" id="qr-info"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const typeConfig = {
+    url:   { label: "URL / Link",   placeholder: "https://example.com",    showContent: true },
+    text:  { label: "Plain Text",   placeholder: "Enter any text here...", showContent: true },
+    email: { label: "Email Address",placeholder: "name@example.com",       showContent: true, extras: ["field-email"] },
+    phone: { label: "Phone Number", placeholder: "+1234567890",             showContent: true },
+    wifi:  { label: "",             placeholder: "",                        showContent: false, extras: ["field-wifi"] },
+    vcard: { label: "",             placeholder: "",                        showContent: false, extras: ["field-vcard"] },
+  };
+
+  let currentType = "url";
+
+  function setType(type) {
+    currentType = type;
+    document.getElementById("qr_type").value = type;
+
+    // Update tabs
+    document.querySelectorAll(".type-tab").forEach(t => t.classList.remove("active"));
+    event.target.classList.add("active");
+
+    // Hide all dynamic fields
+    document.querySelectorAll(".dynamic-fields").forEach(f => f.classList.remove("active"));
+
+    const cfg = typeConfig[type];
+    if (cfg.showContent) {
+      document.getElementById("field-content").classList.add("active");
+      document.getElementById("content-label").textContent = cfg.label;
+      document.getElementById("content-input").placeholder = cfg.placeholder;
+    }
+    if (cfg.extras) {
+      cfg.extras.forEach(id => document.getElementById(id).classList.add("active"));
+    }
+  }
+
+  function updateColorLabel(inputId, spanId) {
+    document.getElementById(spanId).textContent = document.getElementById(inputId).value.toUpperCase();
+  }
+
+  function getFormData() {
+    const form = document.getElementById("qrForm");
+    return new FormData(form);
+  }
+
+  async function generateQR() {
+    const box     = document.getElementById("qr-box");
+    const spinner = document.getElementById("spinner");
+    const info    = document.getElementById("qr-info");
+
+    box.style.display = "none";
+    spinner.style.display = "block";
+    info.textContent = "";
+
+    try {
+      const res  = await fetch("/generate", { method: "POST", body: getFormData() });
+      const data = await res.json();
+      spinner.style.display = "none";
+      box.style.display = "flex";
+
+      if (data.error) {
+        box.innerHTML = `<div class="placeholder" style="color:#c00">${data.error}</div>`;
+        return;
+      }
+
+      box.innerHTML = `<img src="data:image/png;base64,${data.image}" alt="QR Code"/>`;
+      info.textContent = "Right-click to save · or use Download button";
+    } catch(e) {
+      spinner.style.display = "none";
+      box.style.display = "flex";
+      box.innerHTML = `<div class="placeholder" style="color:#c00">Generation failed. Is the server running?</div>`;
+    }
+  }
+
+  async function downloadQR() {
+    const res  = await fetch("/download", { method: "POST", body: getFormData() });
+    if (!res.ok) { alert("Please generate a QR code first."); return; }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url; a.download = "qrcode.png"; a.click();
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>
